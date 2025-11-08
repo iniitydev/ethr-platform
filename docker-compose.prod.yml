@@ -1,0 +1,69 @@
+version: '3.8'
+
+services:
+  zitadel:
+    environment:
+      - ZITADEL_EXTERNALDOMAIN=auth.${DOMAIN}
+      - ZITADEL_EXTERNALPORT=443
+      - ZITADEL_DATABASE_POSTGRES_HOST=postgres-zitadel
+      - ZITADEL_DATABASE_POSTGRES_DATABASE=zitadel
+      - ZITADEL_DATABASE_POSTGRES_USER=zitadel
+      - ZITADEL_DATABASE_POSTGRES_PASSWORD=${POSTGRES_ZITADEL_PASSWORD}
+      - ZITADEL_FIRSTINSTANCE_ORG_NAME=EthrPlatform
+      - ZITADEL_FIRSTINSTANCE_ORG_DOMAIN=${DOMAIN}
+      - ZITADEL_FIRSTINSTANCE_MACHINE_KEY_PATH=/machinekey/machinekey.json
+      - ZITADEL_FIRSTINSTANCE_MACHINE_KEY_TYPE=2
+    labels:
+      - "traefik.enable=true"
+      - "traefik.http.routers.zitadel.rule=Host(`auth.${DOMAIN}`)"
+      - "traefik.http.services.zitadel.loadbalancer.server.port=8080"
+      - "traefik.http.routers.zitadel.tls=true"
+      - "traefik.http.routers.zitadel.tls.certresolver=letsencrypt"
+
+  netbird-management:
+    environment:
+      - NETBIRD_MANAGEMENT_DATABASE_DRIVER=postgres
+      - NETBIRD_MANAGEMENT_DATABASE_URL=postgres://netbird:${POSTGRES_NETBIRD_PASSWORD}@postgres-netbird/netbird
+      - NETBIRD_MANAGEMENT_AUTH_AUDIENCE=netbird
+      - NETBIRD_MANAGEMENT_AUTH_ISSUER=${PROTOCOL}://auth.${DOMAIN}
+      - NETBIRD_MANAGEMENT_AUTH_KEYS_URL=${PROTOCOL}://auth.${DOMAIN}/oauth/v2/keys
+      - NETBIRD_MANAGEMENT_AUTH_USER_ID_CLAIM=sub
+    labels:
+      - "traefik.enable=true"
+      - "traefik.http.routers.netbird-management.rule=Host(`management.${DOMAIN}`)"
+      - "traefik.http.services.netbird-management.loadbalancer.server.port=8080"
+      - "traefik.http.routers.netbird-management.tls=true"
+      - "traefik.http.routers.netbird-management.tls.certresolver=letsencrypt"
+
+  nextcloud:
+    environment:
+      - POSTGRES_HOST=postgres-nextcloud
+      - POSTGRES_DB=nextcloud
+      - POSTGRES_USER=nextcloud
+      - POSTGRES_PASSWORD=${POSTGRES_NEXTCLOUD_PASSWORD}
+      - NEXTCLOUD_ADMIN_USER=admin
+      - NEXTCLOUD_ADMIN_PASSWORD=${NEXTCLOUD_ADMIN_PASSWORD}
+      - NEXTCLOUD_TRUSTED_DOMAINS=cloud.${DOMAIN}
+      - OVERWRITEPROTOCOL=https
+    labels:
+      - "traefik.enable=true"
+      - "traefik.http.routers.nextcloud.rule=Host(`cloud.${DOMAIN}`)"
+      - "traefik.http.services.nextcloud.loadbalancer.server.port=80"
+      - "traefik.http.routers.nextcloud.tls=true"
+      - "traefik.http.routers.nextcloud.tls.certresolver=letsencrypt"
+
+  # PostgreSQL services remain the same as in docker-compose.yml
+  postgres-zitadel:
+    restart: always
+
+  postgres-netbird:
+    restart: always
+
+  postgres-nextcloud:
+    restart: always
+
+volumes:
+  nextcloud_data:
+  postgres_zitadel_data:
+  postgres_netbird_data:
+  postgres_nextcloud_data:
